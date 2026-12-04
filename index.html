@@ -32,8 +32,8 @@ summary{font-size:16px;font-weight:bold}
 </div>
 <h2 id="title">受領書</h2>
 <details id="setBox" hidden>
-<summary>事務所名・職印の画像</summary>
-<p>事務所名と職印が入ったPNG画像を選んでください。PDFの右上にそのまま入ります。</p>
+<summary>職印の画像</summary>
+<p>事務所名は自動で入ります。職印の入ったPNG画像を選ぶと、朱色の職印だけを切り出して名前の横に押します（なくてもOK）。</p>
 <textarea id="myname" hidden rows="3" placeholder="例）〇〇事務所&#10;担当　〇〇"></textarea>
 <label class="btn">画像を選ぶ（PNG）
   <input type="file" accept="image/png,image/*" id="sealCam" hidden>
@@ -76,7 +76,7 @@ function setMode(m){
   document.title=$('title').textContent;
   $('sigArea').hidden=m!=='juryo';
   $('setBox').hidden=m!=='azukari';
-  if(m==='azukari'&&!seal)$('setBox').open=true;
+  // 設定欄は自動で開かない
   if(m==='juryo')refit();
   saveSettings();
 }
@@ -232,7 +232,7 @@ function splitSeal(img){
 function savePdf(){
   if(!photos.length){alert('書類を撮影してください');return;}
   const J=mode==='juryo';
-  if(!J&&!seal){if(!confirm('事務所名・職印の画像が未設定です。このまま作成しますか？'))return;}
+  // 事務所名は文字で入るので、画像がなくても作成できる
   const W=1240,H=1754,M=90,NAVY='#000',GRAY='#666',SC=3;
   const FONT='"Noto Serif JP","Yu Mincho",serif';
   const pg=document.createElement('canvas');pg.width=W*SC;pg.height=H*SC;
@@ -263,7 +263,24 @@ function savePdf(){
       const cy=120+Math.max(0,lines.length-1)*38-9;
       // 画像全体を横幅27%で、元の画像のまま貼る
       // 右上：画像の上端を案件カルテ番号の文字の上端にそろえる
-      g.drawImage(seal,W-M-w,90,w,h);sealBottom=90+h;
+      // 画像全体はもう貼らない（事務所名は下で文字にする）
+    }
+    // 事務所名は文字で右上に表示（上端を案件カルテ番号にそろえる）
+    {
+      const office=['〒514-0031','三重県津市北丸之内３０番地','みずたに司法書士事務所','司法書士　水谷地男','TEL080-9291-6974','mizutani-office@mizutanishihou.com'];
+      const tx=W-M-70;
+      g.fillStyle='#000';g.textAlign='right';g.font='24px '+FONT;
+      office.forEach((s,i)=>g.fillText(s,tx,110+i*34));
+      sealBottom=110+(office.length-1)*34+12;
+      // 職印：登録した画像から朱色の部分だけ切り出し、縦横18mmで名前の横に押す
+      const sp=seal?splitSeal(seal):null;
+      if(sp&&sp.seal){
+        const sz=18*W/210,sk=sz/Math.max(sp.seal.width,sp.seal.height);
+        const sw=sp.seal.width*sk,sh=sp.seal.height*sk;
+        const cx=W-M-40,cy=110+3*34-9;
+        g.drawImage(sp.seal,cx-sw/2,cy-sh/2,sw,sh);
+        sealBottom=Math.max(sealBottom,cy+sh/2);
+      }
     }
     // 日付の行が画像の下端にそろうように置く
     const yb=110;
