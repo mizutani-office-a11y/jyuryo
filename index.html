@@ -63,7 +63,10 @@ async function put(k,v){const d=await db();return new Promise(ok=>{const t=d.tra
 async function get(k){const d=await db();return new Promise(ok=>{const q=d.transaction('s').objectStore('s').get(k);q.onsuccess=()=>ok(q.result);});}
 function sigData(){return (cv.width&&cv.height)?cv.toDataURL('image/png'):pendingSig;}
 function saveState(){put('state',{karte:$('karte').value,photos:photos.map(p=>p.src),sig:sigData()}).catch(()=>{});}
-function saveSettings(){put('settings',{mode,name:$('myname').value,seal:seal?seal.src:null}).catch(()=>{});}
+let ready=false;
+// スマホの保存データを消されにくくする
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
+function saveSettings(){if(!ready)return;put('settings',{mode,name:$('myname').value,seal:seal?seal.src:null}).catch(()=>{});}
 function loadImg(src){return new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.src=src;});}
 function readFile(f){return new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(f);});}
 
@@ -181,6 +184,7 @@ $('sealCam').onchange=async e=>{
       if(s.sig&&s.sig.length>30)pendingSig=s.sig;
     }
   }catch(e){}
+  ready=true;
   setMode(st&&st.mode==='azukari'?'azukari':'juryo');
 })();
 function resetAll(){photos.length=0;$('photos').innerHTML='';$('karte').value='';ctx.clearRect(0,0,cv.width,cv.height);pendingSig=null;put('state',null).catch(()=>{});}
