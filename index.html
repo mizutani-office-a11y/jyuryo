@@ -291,7 +291,8 @@ function savePdf(){
       g.fillStyle='#000';g.textAlign='right';g.font='24px '+FONT;
       // 住所・事務所名・名前・TEL・メールを、住所の行と同じ幅にそろえる
       const tw=g.measureText(office[1]).width;
-      office.forEach((s,i)=>{if(i===0||i===4){g.textAlign='left';g.fillText(s,tx-tw,110+i*34);g.textAlign='right';}// 郵便番号と電話番号は幅をそろえず左寄せelse justify(g,s,tx,110+i*34,tw);});
+      office.forEach((s,i)=>{if(i===0||i===4){g.textAlign='left';g.fillText(s,tx-tw,110+i*34);g.textAlign='right';}else justify(g,s,tx,110+i*34,tw);});
+      // ↑郵便番号と電話番号は幅をそろえず左寄せ
       sealBottom=110+(office.length-1)*34+12;
       // 職印：登録した画像から朱色の部分だけ切り出し、縦横18mmで名前の横に押す
       const sp=seal?splitSeal(seal):null;
