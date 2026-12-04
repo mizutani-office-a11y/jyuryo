@@ -287,11 +287,11 @@ function savePdf(){
     // 事務所名は文字で右上に表示（上端を案件カルテ番号にそろえる）
     {
       const office=['〒514-0031','三重県津市北丸之内３０番地','みずたに司法書士事務所','司法書士　水谷地男','TEL080-9291-6974','mizutani-office@mizutanishihou.com'];
-      const tx=W-M-90;
+      const tx=W-M-40;
       g.fillStyle='#000';g.textAlign='right';g.font='24px '+FONT;
       // 住所・事務所名・名前・TEL・メールを、住所の行と同じ幅にそろえる
       const tw=g.measureText(office[1]).width;
-      office.forEach((s,i)=>{if(i===0)g.fillText(s,tx,110);else justify(g,s,tx,110+i*34,tw);});
+      office.forEach((s,i)=>{if(i===0||i===4){g.textAlign='left';g.fillText(s,tx-tw,110+i*34);g.textAlign='right';}// 郵便番号と電話番号は幅をそろえず左寄せelse justify(g,s,tx,110+i*34,tw);});
       sealBottom=110+(office.length-1)*34+12;
       // 職印：登録した画像から朱色の部分だけ切り出し、縦横18mmで名前の横に押す
       const sp=seal?splitSeal(seal):null;
@@ -299,7 +299,7 @@ function savePdf(){
         const sz=18*W/210,sk=sz/Math.max(sp.seal.width,sp.seal.height);
         const sw=sp.seal.width*sk,sh=sp.seal.height*sk;
         // 事務所名の右端より右に、文字にかぶらないよう置く
-        const cx=tx+12+sw/2,cy=110+3*34-9;
+        const cx=W-M-25,cy=110+3*34-9;// 位置は前のまま、事務所名の右端に少しかぶる
         g.drawImage(sp.seal,cx-sw/2,cy-sh/2,sw,sh);
         sealBottom=Math.max(sealBottom,cy+sh/2);
       }
