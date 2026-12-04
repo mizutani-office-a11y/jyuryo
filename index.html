@@ -228,6 +228,21 @@ function splitSeal(img){
   return {seal:crop(R,rb),name:crop(N,nb)};
 }
 
+// 1行の文字を、指定した幅ぴったりに広げる（長すぎる行は横に縮める）。右端はxrにそろえる
+function justify(g,s,xr,y,tw){
+  const nw=g.measureText(s).width;
+  g.textAlign='left';
+  const chars=[...s];
+  if(nw>=tw||chars.length<2){
+    g.save();g.translate(xr-tw,y);g.scale(Math.min(1,tw/nw),1);g.fillText(s,0,0);g.restore();
+  }else{
+    const cw=chars.map(c=>g.measureText(c).width);
+    const gap=(tw-cw.reduce((a,b)=>a+b,0))/(chars.length-1);
+    let x=xr-tw;chars.forEach((c,i)=>{g.fillText(c,x,y);x+=cw[i]+gap;});
+  }
+  g.textAlign='right';
+}
+
 // ---- PDF作成 ----
 function savePdf(){
   if(!photos.length){alert('書類を撮影してください');return;}
@@ -268,16 +283,19 @@ function savePdf(){
     // 事務所名は文字で右上に表示（上端を案件カルテ番号にそろえる）
     {
       const office=['〒514-0031','三重県津市北丸之内３０番地','みずたに司法書士事務所','司法書士　水谷地男','TEL080-9291-6974','mizutani-office@mizutanishihou.com'];
-      const tx=W-M-70;
+      const tx=W-M-90;
       g.fillStyle='#000';g.textAlign='right';g.font='24px '+FONT;
-      office.forEach((s,i)=>g.fillText(s,tx,110+i*34));
+      // 住所・事務所名・名前・TEL・メールを、住所の行と同じ幅にそろえる
+      const tw=g.measureText(office[1]).width;
+      office.forEach((s,i)=>{if(i===0)g.fillText(s,tx,110);else justify(g,s,tx,110+i*34,tw);});
       sealBottom=110+(office.length-1)*34+12;
       // 職印：登録した画像から朱色の部分だけ切り出し、縦横18mmで名前の横に押す
       const sp=seal?splitSeal(seal):null;
       if(sp&&sp.seal){
         const sz=18*W/210,sk=sz/Math.max(sp.seal.width,sp.seal.height);
         const sw=sp.seal.width*sk,sh=sp.seal.height*sk;
-        const cx=W-M-40,cy=110+3*34-9;
+        // 事務所名の右端より右に、文字にかぶらないよう置く
+        const cx=tx+12+sw/2,cy=110+3*34-9;
         g.drawImage(sp.seal,cx-sw/2,cy-sh/2,sw,sh);
         sealBottom=Math.max(sealBottom,cy+sh/2);
       }
